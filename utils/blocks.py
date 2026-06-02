@@ -3,7 +3,7 @@ from utils.utils import *
 identifiers = {
     1000 : ("POD Version Block", read_null_terminated_string),
     1001 : ("Scene Data Block", None),
-    1002 : ("Export Options Block", read_null_terminated_string),
+    1002 : read_null_terminated_string,
     1003 : ("History Block", read_null_terminated_string),
 
     2000 : ("Clear Colour", process_32_bit_real_number_array), # Colour
@@ -16,14 +16,13 @@ identifiers = {
     2007 : ("Num. Textures", read_unsigned_32_bit_int), 
     2008 : ("Num. Materials", read_unsigned_32_bit_int),
     2009 : ("Num. Frames", read_unsigned_32_bit_int),
-    
     2010 : ("Camera", None), 
     2011 : ("Light", None), 
     2012 : ("Mesh", None), 
     2013 : ("Node", None),  
     2014 : ("Texture", None),  
     2015 : ("Material", None), 
-    2016 : ("Scene Flags", read_unsigned_32_bit_int), 
+    2016 : read_unsigned_32_bit_int, 
     2017 : ("FPS", read_unsigned_32_bit_int),
     
     # MATERIAL BLOCKS
@@ -68,7 +67,7 @@ identifiers = {
     3041 : ("Roughness Texture Index", read_signed_32_bit_int), 
     
     # TEXTURE BLOCKS
-    4000 : ("Texture Name", read_null_terminated_string), 
+    4000 : read_null_terminated_string, 
     
     # NODE BLOCKS
     5000 : ("Node Index", read_signed_32_bit_int), 

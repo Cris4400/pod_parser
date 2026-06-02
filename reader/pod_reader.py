@@ -1,62 +1,59 @@
 from utils.utils import *
 from utils.blocks import *
-from model.raw_pod_block import *
 
-tag_size = 8
-
-ending_tag_mask = 0x80
-identifier_mask = 0x7FFFFFFF 
-
-def pod_reader(input_file):
-    result = None
-    with open(input_file, 'rb') as file:
-        result = pod_binary_reader(file, None)
+class PodReader:
+    def __init__(self, input_file):
+        self.input_file = input_file
+        self.ending_tag_mask = 0x80
+        self.identifier_mask = 0x7FFFFFFF
+        self.mayonesa = 0
         
-    return result          
+    def pod_reader(self):
+        result = None
+        with open(self.input_file, 'rb') as file:
+            result = self.pod_binary_reader(file)
 
-def pod_binary_reader(input_file, id):
-    reading_tag = True
-    data_lenght = 8
-    identifier = None
-    
-    toret = []
-    
-    while True:
-        block = input_file.read(data_lenght)
-        
-        if not block and data_lenght != 0:
-            break
-        
-        if reading_tag:
-            splited_tag = split_byte_array(4, block)
-            first_dword = splited_tag[0]
-            second_dword = splited_tag[1]
-            
-            identifier = read_unsigned_32_bit_int(first_dword) & identifier_mask
-            is_ending_tag = (first_dword[3] & ending_tag_mask) == 128
-            
-            if is_ending_tag and identifier == id:
+        return result          
+
+    def pod_binary_reader(self, input_file, id=None):
+        reading_tag = True
+        data_length = 8
+        identifier = None
+
+        toret = {}
+
+        while True:
+            block = input_file.read(data_length)
+
+            if not block and data_length != 0:
                 break
             
-            if is_ending_tag:
+            if reading_tag:
+                splited_tag = split_byte_array(4, block)
+                first_dword = splited_tag[0]
+                second_dword = splited_tag[1]
+
+                identifier = read_unsigned_32_bit_int(first_dword) & self.identifier_mask
+                is_ending_tag = (first_dword[3] & self.ending_tag_mask) == 128
+
+                if is_ending_tag and identifier == id:
+                    break
+                
+                if is_ending_tag:
+                    continue
+                
+                data_length = read_unsigned_32_bit_int(second_dword)
+                reading_tag = False
                 continue
             
-            data_lenght = read_unsigned_32_bit_int(second_dword)
-            reading_tag = False
-            continue
-        
-        name = identifiers.get(identifier, None)
-        if not name:
-            data_lenght = 8
+            if data_length == 0:
+                superblock = toret.get(identifier, [])
+                superblock.append(self.pod_binary_reader(input_file, identifier))
+                toret[identifier] = superblock
+            else: 
+                toret[identifier] = return_hex_data(block)
+
             reading_tag = True
-            continue
-        
-        if data_lenght == 0:
-            toret.append(RawPodBlock(identifier, name[0], None, [pod_binary_reader(input_file, identifier)]))
-        else: 
-            toret.append(RawPodBlock(identifier, name[0], block, []))
-            
-        reading_tag = True
-        data_lenght = 8   
-  
-    return toret     
+            data_length = 8   
+    
+        return toret     
